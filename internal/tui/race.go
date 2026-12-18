@@ -13,6 +13,8 @@ import (
 
 type race struct {
 	engine   *replay.Engine
+	clock    replay.Clock
+	feed     bool
 	state    replay.State
 	last     time.Time
 	selected int
@@ -21,7 +23,7 @@ type race struct {
 func newRace(data *replay.Recording) *race {
 	e := replay.New(data)
 	state := e.At(e.Start)
-	return &race{engine: e, state: state, last: time.Now(), selected: state.Tower[0].Driver.Number}
+	return &race{engine: e, clock: e.Play(), state: state, last: time.Now(), selected: state.Tower[0].Driver.Number}
 }
 
 type tick struct {
@@ -34,13 +36,13 @@ func (r *race) next() tea.Cmd {
 }
 
 func (r *race) advance(now time.Time) tea.Cmd {
-	at := r.state.At.Add(now.Sub(r.last))
-	r.last = now
-	if !at.Before(r.engine.End) {
-		r.state = r.engine.At(r.engine.End)
-		return nil
+	if now.After(r.last) {
+		r.clock.Advance(now.Sub(r.last))
+		r.last = now
+		if !r.state.At.Equal(r.clock.At) {
+			r.state = r.engine.At(r.clock.At)
+		}
 	}
-	r.state = r.engine.At(at)
 	return r.next()
 }
 
@@ -58,7 +60,28 @@ func (m *model) raceKey(key string) tea.Cmd {
 	switch key {
 	case "esc":
 		m.race = nil
+	case "tab":
+		r.feed = !r.feed
+	case "space", " ":
+		r.clock.Toggle()
+		r.last = time.Now()
+		r.state = r.engine.At(r.clock.At)
+	case "[", "]", "left", "right":
+		step := 1
+		if key == "[" || key == "left" {
+			step = -1
+		}
+		if key == "[" || key == "]" {
+			r.clock.Step(step)
+		} else {
+			r.clock.Seek(step)
+			r.last = time.Now()
+			r.state = r.engine.At(r.clock.At)
+		}
 	case "up", "down":
+		if r.feed {
+			return nil
+		}
 		i := r.index()
 		if key == "up" {
 			i = max(0, i-1)
@@ -83,8 +106,10 @@ func (r *race) header() []string {
 	mode := "Playing"
 	if r.state.At.Equal(r.engine.End) {
 		mode = "Finished"
+	} else if r.clock.Paused {
+		mode = "Paused"
 	}
-	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, "  " + emphasis.Render(progress) + "   1x   " + mode}
+	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, fmt.Sprintf("  %s   %dx   %s", emphasis.Render(progress), r.clock.Speed(), mode)}
 }
 
 func (m *model) raceLines() []string {
@@ -95,7 +120,11 @@ func (m *model) raceLines() []string {
 	for _, d := range r.state.Tower[start:min(start+height, len(r.state.Tower))] {
 		lines = append(lines, r.towerRow(d))
 	}
-	return append(lines, "", "  ↑↓ Driver   Esc Sessions   q Quit")
+	focus := "Driver"
+	if r.feed {
+		focus = "Control"
+	}
+	return append(lines, "", "  ↑↓ "+focus+"   Tab Focus   Space Play/pause   ←→ Seek   [] Speed   Esc Back   q Quit")
 }
 
 const towerHead = "     P  CAR       GAP      INT  TYRE       LAST"
