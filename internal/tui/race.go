@@ -21,6 +21,7 @@ type race struct {
 	state    replay.State
 	last     time.Time
 	selected int
+	detail   *detail
 }
 
 func newRace(data *replay.Recording) *race {
@@ -64,11 +65,32 @@ func (r *race) index() int {
 
 func (m *model) raceKey(key string) tea.Cmd {
 	r := m.race
+	if r.detail != nil {
+		switch key {
+		case "esc":
+			m.loader.stop()
+			r.detail = nil
+			return nil
+		case "up", "down":
+			step := 1
+			if key == "up" {
+				step = -1
+			}
+			r.detail.offset = max(0, min(len(r.detailRows())-(m.height-9), r.detail.offset+step))
+			return nil
+		case "tab", "enter":
+			return nil
+		}
+	}
 	switch key {
 	case "esc":
 		m.race = nil
 	case "tab":
 		r.feed = !r.feed
+	case "enter":
+		if !r.feed {
+			return m.openDriver()
+		}
 	case "space", " ":
 		r.clock.Toggle()
 		r.scroll = 0
@@ -84,6 +106,9 @@ func (m *model) raceKey(key string) tea.Cmd {
 		} else {
 			r.clock.Seek(step)
 			r.scroll = 0
+			if r.detail != nil {
+				r.detail.offset = 0
+			}
 			r.last = time.Now()
 			r.state = r.engine.At(r.clock.At)
 		}

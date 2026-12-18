@@ -25,6 +25,7 @@ type loadMsg struct {
 	sessions  []replay.Session
 	cached    map[int]bool
 	recording *replay.Recording
+	samples   []replay.Sample
 	status    string
 	next      tea.Cmd
 }
@@ -101,6 +102,14 @@ func (m *model) loaded(msg loadMsg) tea.Cmd {
 		return msg.next
 	}
 	m.loader.stop()
+	if m.race != nil && m.race.detail != nil {
+		d := m.race.detail
+		d.samples, d.notice = msg.samples, ""
+		if msg.err != nil {
+			d.notice = "Telemetry unavailable   ·   " + msg.err.Error()
+		}
+		return nil
+	}
 	p := &m.picker
 	switch {
 	case msg.err != nil:
@@ -115,4 +124,17 @@ func (m *model) loaded(msg loadMsg) tea.Cmd {
 		return m.race.next()
 	}
 	return nil
+}
+
+func (m *model) openDriver() tea.Cmd {
+	m.loader.stop()
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.loader.cancel = cancel
+	m.race.detail = &detail{notice: "Loading telemetry…"}
+	data, number := m.race.engine.Data, m.race.selected
+	client, id := m.loader.client, m.loader.id
+	return func() tea.Msg {
+		samples, err := client.Telemetry(ctx, data, number)
+		return loadMsg{id: id, samples: samples, err: err}
+	}
 }

@@ -92,6 +92,9 @@ func (m *model) lines() []string {
 		if m.width < 88 || m.height < 24 {
 			return []string{"Resize to 88 × 24 for the replay   ·   Esc Back"}
 		}
+		if m.race.detail != nil {
+			return m.detailLines()
+		}
 		return m.raceLines()
 	}
 	return m.pickerLines()
