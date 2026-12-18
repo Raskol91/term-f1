@@ -3,11 +3,16 @@ package tui
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"term-f1/internal/replay"
 )
 
 var (
@@ -17,12 +22,31 @@ var (
 
 type model struct {
 	width, height int
+	ctx           context.Context
+	loader        loader
+	picker        picker
+	recording     *replay.Recording
 }
 
 // Run opens the alternate screen and restores the terminal on exit.
 func Run(ctx context.Context) error {
-	_, err := tea.NewProgram(&model{}, tea.WithContext(ctx)).Run()
+	root, err := os.UserCacheDir()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	m := newModel(ctx, filepath.Join(root, "term-f1", "cache"))
+	_, err = tea.NewProgram(m, tea.WithContext(ctx)).Run()
 	return err
+}
+
+func newModel(ctx context.Context, root string) *model {
+	m := &model{ctx: ctx, loader: newLoader(root)}
+	for year := time.Now().Year(); year >= 2023; year-- {
+		m.picker.years = append(m.picker.years, year)
+	}
+	return m
 }
 
 func (m *model) Init() tea.Cmd { return nil }
@@ -31,10 +55,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch value := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = value.Width, value.Height
+	case loadMsg:
+		return m, m.loaded(value)
 	case tea.KeyPressMsg:
-		switch value.String() {
-		case "q", "ctrl+c":
+		key := value.String()
+		if key == "q" || key == "ctrl+c" {
+			m.loader.stop()
 			return m, tea.Quit
+		}
+		if m.recording == nil {
+			return m, m.pick(key)
+		}
+		if key == "esc" {
+			m.recording = nil
 		}
 	}
 	return m, nil
@@ -55,5 +88,8 @@ func (m *model) lines() []string {
 	if m.width < 42 || m.height < 10 {
 		return []string{"Resize to 42 × 10 to use term-f1"}
 	}
-	return []string{"", "  " + bold.Render("term-f1"), "", "  " + emphasis.Render("q") + " Quit"}
+	if m.recording != nil {
+		return []string{"", "  " + bold.Render(m.recording.Session.Meeting.Name), "  " + m.recording.Session.Name + "   Ready", "", "  Esc Back   q Quit"}
+	}
+	return m.pickerLines()
 }
