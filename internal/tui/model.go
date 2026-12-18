@@ -1,4 +1,5 @@
-package main
+// Package tui implements the keyboard-driven replay interface.
+package tui
 
 import (
 	"context"

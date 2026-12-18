@@ -1,0 +1,282 @@
+{
+  "car_data": [
+    {
+      "date": "2025-09-07T13:03:00.211000+00:00",
+      "session_key": 9912,
+      "rpm": 3508,
+      "speed": 0,
+      "n_gear": 0,
+      "driver_number": 1,
+      "meeting_key": 1268,
+      "throttle": 0,
+      "brake": 100,
+      "drs": 1
+    }
+  ],
+  "drivers": [
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "driver_number": 1,
+      "broadcast_name": "M VERSTAPPEN",
+      "full_name": "Max VERSTAPPEN",
+      "name_acronym": "VER",
+      "team_name": "Red Bull Racing",
+      "team_colour": "4781D7",
+      "first_name": "Max",
+      "last_name": "Verstappen",
+      "headshot_url": "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/M/MAXVER01_Max_Verstappen/maxver01.png.transform/1col/image.png",
+      "country_code": null
+    },
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "driver_number": 4,
+      "broadcast_name": "L NORRIS",
+      "full_name": "Lando NORRIS",
+      "name_acronym": "NOR",
+      "team_name": "McLaren",
+      "team_colour": "F47600",
+      "first_name": "Lando",
+      "last_name": "Norris",
+      "headshot_url": "https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/L/LANNOR01_Lando_Norris/lannor01.png.transform/1col/image.png",
+      "country_code": null
+    }
+  ],
+  "intervals": [
+    {
+      "date": "2025-09-07T12:05:51.444000+00:00",
+      "session_key": 9912,
+      "gap_to_leader": 0.0,
+      "interval": 0.0,
+      "driver_number": 1,
+      "meeting_key": 1268
+    },
+    {
+      "date": "2025-09-07T13:03:38.321000+00:00",
+      "session_key": 9912,
+      "gap_to_leader": 0.16,
+      "interval": 0.16,
+      "driver_number": 4,
+      "meeting_key": 1268
+    },
+    {
+      "date": "2025-09-07T13:06:28.646000+00:00",
+      "session_key": 9912,
+      "gap_to_leader": null,
+      "interval": 0.464,
+      "driver_number": 63,
+      "meeting_key": 1268
+    },
+    {
+      "date": "2025-09-07T13:50:52.708000+00:00",
+      "session_key": 9912,
+      "gap_to_leader": "+1 LAP",
+      "interval": 9.332,
+      "driver_number": 43,
+      "meeting_key": 1268
+    }
+  ],
+  "laps": [
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "driver_number": 1,
+      "lap_number": 1,
+      "date_start": "2025-09-07T13:03:34.805000+00:00",
+      "duration_sector_1": 29.893,
+      "duration_sector_2": 29.088,
+      "duration_sector_3": 28.517,
+      "i1_speed": 321,
+      "i2_speed": 309,
+      "is_pit_out_lap": false,
+      "lap_duration": 87.498,
+      "segments_sector_1": [
+        2048,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049
+      ],
+      "segments_sector_2": [
+        2051,
+        2049,
+        2049,
+        2051,
+        2051,
+        2049,
+        2049
+      ],
+      "segments_sector_3": [
+        2051,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049,
+        2051
+      ],
+      "st_speed": 284
+    },
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "driver_number": 4,
+      "lap_number": 1,
+      "date_start": "2025-09-07T13:03:34.805000+00:00",
+      "duration_sector_1": 30.109,
+      "duration_sector_2": 29.911,
+      "duration_sector_3": 27.903,
+      "i1_speed": 330,
+      "i2_speed": 312,
+      "is_pit_out_lap": false,
+      "lap_duration": 87.923,
+      "segments_sector_1": [
+        2048,
+        2049,
+        2051,
+        2049,
+        2049,
+        2049
+      ],
+      "segments_sector_2": [
+        2049,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049,
+        2049
+      ],
+      "segments_sector_3": [
+        2049,
+        2051,
+        2049,
+        2049,
+        2051,
+        2051,
+        2049,
+        2051,
+        2051
+      ],
+      "st_speed": 267
+    }
+  ],
+  "location": [
+    {
+      "date": "2025-09-07T13:03:00.113000+00:00",
+      "session_key": 9912,
+      "driver_number": 1,
+      "meeting_key": 1268,
+      "x": -1130,
+      "z": 1886,
+      "y": 2142
+    }
+  ],
+  "meetings": [
+    {
+      "meeting_key": 1268,
+      "meeting_name": "Italian Grand Prix",
+      "meeting_official_name": "FORMULA 1 PIRELLI GRAN PREMIO D’ITALIA 2025",
+      "location": "Monza",
+      "country_key": 13,
+      "country_code": "ITA",
+      "country_name": "Italy",
+      "country_flag": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Flags%2016x9/italy-flag.png",
+      "circuit_key": 39,
+      "circuit_short_name": "Monza",
+      "circuit_type": "Permanent",
+      "circuit_info_url": "https://api.multiviewer.app/api/v1/circuits/39/2025",
+      "circuit_image": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Track%20icons%204x3/Italy%20carbon.png",
+      "gmt_offset": "02:00:00",
+      "date_start": "2025-09-05T11:30:00+00:00",
+      "date_end": "2025-09-07T15:00:00+00:00",
+      "year": 2025,
+      "is_cancelled": false
+    }
+  ],
+  "pit": [
+    {
+      "date": "2025-09-07T13:55:17.647000+00:00",
+      "session_key": 9912,
+      "lap_number": 37,
+      "meeting_key": 1268,
+      "driver_number": 1,
+      "lane_duration": 24.545,
+      "pit_duration": 24.545,
+      "stop_duration": 2.3
+    }
+  ],
+  "position": [
+    {
+      "date": "2025-09-07T12:05:48.631000+00:00",
+      "session_key": 9912,
+      "position": 1,
+      "driver_number": 1,
+      "meeting_key": 1268
+    }
+  ],
+  "race_control": [
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "date": "2025-09-07T12:20:01+00:00",
+      "driver_number": null,
+      "lap_number": 1,
+      "category": "Flag",
+      "flag": "GREEN",
+      "scope": "Track",
+      "sector": null,
+      "qualifying_phase": null,
+      "message": "GREEN LIGHT - PIT EXIT OPEN"
+    }
+  ],
+  "sessions": [
+    {
+      "session_key": 9912,
+      "session_type": "Race",
+      "session_name": "Race",
+      "date_start": "2025-09-07T13:00:00+00:00",
+      "date_end": "2025-09-07T15:00:00+00:00",
+      "meeting_key": 1268,
+      "circuit_key": 39,
+      "circuit_short_name": "Monza",
+      "country_key": 13,
+      "country_code": "ITA",
+      "country_name": "Italy",
+      "location": "Monza",
+      "gmt_offset": "02:00:00",
+      "year": 2025,
+      "is_cancelled": false
+    }
+  ],
+  "stints": [
+    {
+      "meeting_key": 1268,
+      "session_key": 9912,
+      "stint_number": 1,
+      "driver_number": 1,
+      "lap_start": 1,
+      "lap_end": 37,
+      "compound": "MEDIUM",
+      "tyre_age_at_start": 0
+    }
+  ],
+  "weather": [
+    {
+      "date": "2025-09-07T12:06:03.272000+00:00",
+      "session_key": 9912,
+      "meeting_key": 1268,
+      "air_temperature": 26.0,
+      "pressure": 997.5,
+      "track_temperature": 43.5,
+      "wind_direction": 263,
+      "wind_speed": 2.5,
+      "humidity": 44.0,
+      "rainfall": 0
+    }
+  ]
+}

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+
+	"term-f1/internal/tui"
 )
 
 const version = "1.0.0"
@@ -22,7 +24,7 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return Run(ctx)
+		return tui.Run(ctx)
 	}
 	if len(args) == 1 {
 		switch args[0] {
