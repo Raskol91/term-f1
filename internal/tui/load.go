@@ -111,7 +111,8 @@ func (m *model) loaded(msg loadMsg) tea.Cmd {
 		p.level, p.sessions, p.cached, p.cursor[session] = session, msg.sessions, msg.cached, 0
 	case msg.recording != nil:
 		p.cached[msg.recording.Session.Key] = true
-		m.recording = msg.recording
+		m.race = newRace(msg.recording)
+		return m.race.next()
 	}
 	return nil
 }

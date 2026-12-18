@@ -11,8 +11,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-
-	"term-f1/internal/replay"
 )
 
 var (
@@ -25,7 +23,7 @@ type model struct {
 	ctx           context.Context
 	loader        loader
 	picker        picker
-	recording     *replay.Recording
+	race          *race
 }
 
 // Run opens the alternate screen and restores the terminal on exit.
@@ -57,18 +55,20 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = value.Width, value.Height
 	case loadMsg:
 		return m, m.loaded(value)
+	case tick:
+		if m.race != nil && m.race == value.race {
+			return m, m.race.advance(value.now)
+		}
 	case tea.KeyPressMsg:
 		key := value.String()
 		if key == "q" || key == "ctrl+c" {
 			m.loader.stop()
 			return m, tea.Quit
 		}
-		if m.recording == nil {
+		if m.race == nil {
 			return m, m.pick(key)
 		}
-		if key == "esc" {
-			m.recording = nil
-		}
+		return m, m.raceKey(key)
 	}
 	return m, nil
 }
@@ -88,8 +88,11 @@ func (m *model) lines() []string {
 	if m.width < 42 || m.height < 10 {
 		return []string{"Resize to 42 × 10 to use term-f1"}
 	}
-	if m.recording != nil {
-		return []string{"", "  " + bold.Render(m.recording.Session.Meeting.Name), "  " + m.recording.Session.Name + "   Ready", "", "  Esc Back   q Quit"}
+	if m.race != nil {
+		if m.width < 88 || m.height < 24 {
+			return []string{"Resize to 88 × 24 for the replay   ·   Esc Back"}
+		}
+		return m.raceLines()
 	}
 	return m.pickerLines()
 }

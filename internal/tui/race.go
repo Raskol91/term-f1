@@ -1,0 +1,174 @@
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"term-f1/internal/replay"
+)
+
+type race struct {
+	engine   *replay.Engine
+	state    replay.State
+	last     time.Time
+	selected int
+}
+
+func newRace(data *replay.Recording) *race {
+	e := replay.New(data)
+	state := e.At(e.Start)
+	return &race{engine: e, state: state, last: time.Now(), selected: state.Tower[0].Driver.Number}
+}
+
+type tick struct {
+	race *race
+	now  time.Time
+}
+
+func (r *race) next() tea.Cmd {
+	return tea.Tick(100*time.Millisecond, func(t time.Time) tea.Msg { return tick{r, t} })
+}
+
+func (r *race) advance(now time.Time) tea.Cmd {
+	at := r.state.At.Add(now.Sub(r.last))
+	r.last = now
+	if !at.Before(r.engine.End) {
+		r.state = r.engine.At(r.engine.End)
+		return nil
+	}
+	r.state = r.engine.At(at)
+	return r.next()
+}
+
+func (r *race) index() int {
+	for i, d := range r.state.Tower {
+		if d.Driver.Number == r.selected {
+			return i
+		}
+	}
+	return 0
+}
+
+func (m *model) raceKey(key string) tea.Cmd {
+	r := m.race
+	switch key {
+	case "esc":
+		m.race = nil
+	case "up", "down":
+		i := r.index()
+		if key == "up" {
+			i = max(0, i-1)
+		} else {
+			i = min(len(r.state.Tower)-1, i+1)
+		}
+		r.selected = r.state.Tower[i].Driver.Number
+	}
+	return nil
+}
+
+func clock(d time.Duration) string {
+	return fmt.Sprintf("%02d:%02d:%02d", int(d/time.Hour), int(d/time.Minute)%60, int(d/time.Second)%60)
+}
+
+func (r *race) header() []string {
+	s := r.engine.Data.Session
+	progress := clock(r.state.At.Sub(r.engine.Start))
+	if s.Raced() {
+		progress = fmt.Sprintf("Lap %d / %d", r.state.Lap, r.state.Total)
+	}
+	mode := "Playing"
+	if r.state.At.Equal(r.engine.End) {
+		mode = "Finished"
+	}
+	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, "  " + emphasis.Render(progress) + "   1x   " + mode}
+}
+
+func (m *model) raceLines() []string {
+	r := m.race
+	lines := append(r.header(), "", "  "+bold.Render("Timing"), towerHead)
+	height := m.height - len(lines) - 2
+	start := max(0, min(r.index()-height/2, len(r.state.Tower)-height))
+	for _, d := range r.state.Tower[start:min(start+height, len(r.state.Tower))] {
+		lines = append(lines, r.towerRow(d))
+	}
+	return append(lines, "", "  ↑↓ Driver   Esc Sessions   q Quit")
+}
+
+const towerHead = "     P  CAR       GAP      INT  TYRE       LAST"
+
+func color(s, c string) string { return lipgloss.NewStyle().Foreground(lipgloss.Color(c)).Render(s) }
+
+func team(s string, d *replay.Driver) string {
+	if _, err := strconv.ParseUint(d.Color, 16, 24); err != nil || len(d.Color) != 6 {
+		return s
+	}
+	return color(s, "#"+d.Color)
+}
+
+func compound(name string) string {
+	switch name {
+	case "SOFT":
+		return color("S", "#ff555f")
+	case "MEDIUM":
+		return color("M", "#ffd451")
+	case "HARD":
+		return color("H", "#ffffff")
+	case "INTERMEDIATE", "INTER":
+		return color("I", "#49dd83")
+	case "WET":
+		return color("W", "#459aff")
+	}
+	return "·"
+}
+
+func reading(s string) string {
+	if s == "" {
+		return "·"
+	}
+	return s
+}
+
+func lapTime(t time.Duration) string {
+	if t <= 0 {
+		return "·"
+	}
+	return fmt.Sprintf("%d:%02d.%03d", int(t/time.Minute), int(t/time.Second)%60, t.Milliseconds()%1000)
+}
+
+func highlight(label string, v, personal, overall time.Duration) string {
+	if v > 0 && v == overall {
+		return color(label, "#cc80ff")
+	}
+	if v > 0 && v == personal {
+		return color(label, "#51dc91")
+	}
+	return label
+}
+
+func (r *race) towerRow(d replay.Entry) string {
+	marker := " "
+	if d.Driver.Number == r.selected {
+		marker = emphasis.Render("›")
+	}
+	gap, interval := reading(d.Gap.Leader), reading(d.Gap.Ahead)
+	pos := "·"
+	if d.Rank > 0 {
+		pos = strconv.Itoa(d.Rank)
+	}
+	if d.Rank == 1 {
+		gap, interval = "Leader", "·"
+	}
+	tyre := "  · "
+	if d.Compound != "" {
+		tyre = compound(d.Compound) + fmt.Sprintf("%3d", d.Age)
+	}
+	var last time.Duration
+	if len(d.History) > 0 {
+		last = d.History[len(d.History)-1].Duration
+	}
+	return fmt.Sprintf("  %s %2s  %s %9s %8s  %s  %s", marker, pos, team(fmt.Sprintf("%-3s", d.Driver.Code), d.Driver), gap, interval, tyre, highlight(fmt.Sprintf("%9s", lapTime(last)), last, d.Best[0], r.state.Best[0]))
+}
