@@ -48,6 +48,9 @@ func (c *Client) Load(ctx context.Context, s replay.Session, progress func(strin
 	}
 	start, end := data.Bounds()
 	for i, path := range []string{"intervals", "location"} {
+		if path == "intervals" && !s.Raced() {
+			continue
+		}
 		step := []time.Duration{30 * time.Minute, 10 * time.Minute}[i]
 		from := start.Add(-5 * time.Second)
 		count := int((end.Sub(from) + step - 1) / step)

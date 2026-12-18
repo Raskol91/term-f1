@@ -98,6 +98,9 @@ func (c *Client) get(ctx context.Context, path string, q url.Values) ([]byte, er
 				err = errors.New("incomplete JSON response")
 			case status == http.StatusUnprocessableEntity:
 				return nil, errVolume
+			case status == http.StatusNotFound && path != "drivers" && path != "meetings" && path != "sessions":
+				// Empty time windows and optional feeds can return 404 instead of [].
+				return []byte("[]"), nil
 			case status == http.StatusTooManyRequests:
 				after := resp.Header.Get("Retry-After")
 				if seconds, e := strconv.Atoi(after); e == nil {

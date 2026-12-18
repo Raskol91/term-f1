@@ -89,6 +89,14 @@ func TestMonzaCache(t *testing.T) {
 }
 
 func TestSparseSession(t *testing.T) {
+	c := New("")
+	c.http.Transport = roundTrip(func(*http.Request) *http.Response { return reply(404, "no data") })
+	if b, err := c.get(t.Context(), "pit", nil); err != nil || string(b) != "[]" {
+		t.Fatalf("missing stops: %s, %v", b, err)
+	}
+	if _, err := c.get(t.Context(), "drivers", nil); err == nil {
+		t.Fatal("accepted a missing roster")
+	}
 	var r struct {
 		Gap      gap
 		Interval gap
