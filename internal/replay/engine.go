@@ -68,6 +68,9 @@ type State struct {
 	Lap, Total int
 	Tower      []Entry
 	Best       Times
+	Messages   []Message
+	Weather    Weather
+	Status     string
 }
 
 // through returns the observations up to and including at.
@@ -81,6 +84,11 @@ func lapStart(l Lap) time.Time { return l.Start }
 // At evaluates the same state regardless of playback direction.
 func (e *Engine) At(at time.Time) State {
 	state := State{At: at, Tower: make([]Entry, 0, len(e.Data.Drivers))}
+	state.Messages = through(e.Data.Messages, at, func(m Message) time.Time { return m.At })
+	state.Status = trackStatus(state.Messages)
+	if obs := through(e.Data.Weather, at, func(w Weather) time.Time { return w.At }); len(obs) > 0 {
+		state.Weather = obs[len(obs)-1]
+	}
 	if len(e.laps) > 0 {
 		current := through(e.laps, at, lapStart)
 		state.Lap = e.laps[max(0, len(current)-1)].Number

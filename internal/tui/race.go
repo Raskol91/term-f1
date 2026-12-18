@@ -15,6 +15,7 @@ type race struct {
 	engine   *replay.Engine
 	clock    replay.Clock
 	feed     bool
+	scroll   int
 	state    replay.State
 	last     time.Time
 	selected int
@@ -40,7 +41,11 @@ func (r *race) advance(now time.Time) tea.Cmd {
 		r.clock.Advance(now.Sub(r.last))
 		r.last = now
 		if !r.state.At.Equal(r.clock.At) {
+			before := len(r.state.Messages)
 			r.state = r.engine.At(r.clock.At)
+			if r.scroll > 0 {
+				r.scroll += len(r.state.Messages) - before
+			}
 		}
 	}
 	return r.next()
@@ -64,6 +69,7 @@ func (m *model) raceKey(key string) tea.Cmd {
 		r.feed = !r.feed
 	case "space", " ":
 		r.clock.Toggle()
+		r.scroll = 0
 		r.last = time.Now()
 		r.state = r.engine.At(r.clock.At)
 	case "[", "]", "left", "right":
@@ -75,11 +81,17 @@ func (m *model) raceKey(key string) tea.Cmd {
 			r.clock.Step(step)
 		} else {
 			r.clock.Seek(step)
+			r.scroll = 0
 			r.last = time.Now()
 			r.state = r.engine.At(r.clock.At)
 		}
 	case "up", "down":
 		if r.feed {
+			if key == "up" {
+				r.scroll = max(0, r.scroll-1)
+			} else {
+				r.scroll = min(max(0, len(r.state.Messages)-1), r.scroll+1)
+			}
 			return nil
 		}
 		i := r.index()
@@ -109,22 +121,21 @@ func (r *race) header() []string {
 	} else if r.clock.Paused {
 		mode = "Paused"
 	}
-	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, fmt.Sprintf("  %s   %dx   %s", emphasis.Render(progress), r.clock.Speed(), mode)}
+	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, fmt.Sprintf("  %s   %dx   %s   %s", emphasis.Render(progress), r.clock.Speed(), mode, badge(r.state.Status)), weather(r.state.Weather)}
 }
 
 func (m *model) raceLines() []string {
 	r := m.race
-	lines := append(r.header(), "", "  "+bold.Render("Timing"), towerHead)
-	height := m.height - len(lines) - 2
+	feedHeight := min(7, max(3, m.height-29))
+	lines := append(r.header(), "", panel("Timing", !r.feed), towerHead)
+	height := m.height - len(lines) - 4 - feedHeight
 	start := max(0, min(r.index()-height/2, len(r.state.Tower)-height))
 	for _, d := range r.state.Tower[start:min(start+height, len(r.state.Tower))] {
 		lines = append(lines, r.towerRow(d))
 	}
-	focus := "Driver"
-	if r.feed {
-		focus = "Control"
-	}
-	return append(lines, "", "  ↑↓ "+focus+"   Tab Focus   Space Play/pause   ←→ Seek   [] Speed   Esc Back   q Quit")
+	lines = append(lines, "", panel("Race control", r.feed))
+	lines = append(lines, r.messages(m.width-3, feedHeight)...)
+	return append(lines, "", "  ↑↓ Move   Tab Focus   Space Play/pause   ←→ Seek   [] Speed   Esc Back   q Quit")
 }
 
 const towerHead = "     P  CAR       GAP      INT  TYRE       LAST"
