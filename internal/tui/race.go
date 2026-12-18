@@ -3,10 +3,12 @@ package tui
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"term-f1/internal/replay"
 )
@@ -126,12 +128,20 @@ func (r *race) header() []string {
 
 func (m *model) raceLines() []string {
 	r := m.race
-	feedHeight := min(7, max(3, m.height-29))
-	lines := append(r.header(), "", panel("Timing", !r.feed), towerHead)
-	height := m.height - len(lines) - 4 - feedHeight
+	feedHeight := min(7, max(3, m.height-10-len(r.state.Tower)))
+	const split = 52
+	lines := append(r.header(), "", panel("Timing", !r.feed)+strings.Repeat(" ", split-8)+bold.Render("Track"))
+	height := m.height - len(lines) - 5 - feedHeight
 	start := max(0, min(r.index()-height/2, len(r.state.Tower)-height))
-	for _, d := range r.state.Tower[start:min(start+height, len(r.state.Tower))] {
-		lines = append(lines, r.towerRow(d))
+	for i, track := range r.trackMap(m.width-split-2, height+1) {
+		left := ""
+		if i == 0 {
+			left = towerHead
+		} else if j := start + i - 1; j < len(r.state.Tower) {
+			left = r.towerRow(r.state.Tower[j])
+		}
+		left = ansi.Truncate(left, split-2, "…")
+		lines = append(lines, left+strings.Repeat(" ", split-ansi.StringWidth(left))+track)
 	}
 	lines = append(lines, "", panel("Race control", r.feed))
 	lines = append(lines, r.messages(m.width-3, feedHeight)...)

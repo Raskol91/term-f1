@@ -11,13 +11,14 @@ import (
 type Engine struct {
 	Data       *Recording
 	Start, End time.Time
+	Track      []Point
 	laps       []Lap
 }
 
 // New prepares the session timeline for playback and random access.
 func New(data *Recording) *Engine {
 	start, end := data.Bounds()
-	e := &Engine{Data: data, Start: start, End: end}
+	e := &Engine{Data: data, Start: start, End: end, Track: outline(data.Drivers)}
 	if data.Session.Raced() {
 		first := map[int]Lap{}
 		for _, d := range data.Drivers {
@@ -60,6 +61,8 @@ type Entry struct {
 	Compound       string
 	History        []Lap
 	Best           Times
+	Point          Point
+	Active         bool
 }
 
 // State is a snapshot of a replay at a single timestamp.
@@ -97,6 +100,7 @@ func (e *Engine) At(at time.Time) State {
 	for i := range e.Data.Drivers {
 		d := &e.Data.Drivers[i]
 		row := Entry{Driver: d}
+		row.Point, row.Active = carAt(d.Locations, at)
 		if positions := through(d.Positions, at, func(p Position) time.Time { return p.At }); len(positions) > 0 {
 			row.Rank = positions[len(positions)-1].Rank
 		}
@@ -107,6 +111,10 @@ func (e *Engine) At(at time.Time) State {
 		if n := len(started); n > 0 {
 			last := started[n-1]
 			row.Lap = last.Number
+			// Location feeds can keep repeating a retired car's garage position.
+			if e.Data.Session.Raced() && n == len(d.Laps) && at.Sub(last.Start) > max(last.Duration+20*time.Second, 2*time.Minute) {
+				row.Active = false
+			}
 			if last.Duration <= 0 || last.Start.Add(last.Duration).After(at) {
 				n--
 			}
