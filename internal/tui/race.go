@@ -27,7 +27,14 @@ type race struct {
 func newRace(data *replay.Recording) *race {
 	e := replay.New(data)
 	state := e.At(e.Start)
-	return &race{engine: e, clock: e.Play(), state: state, last: time.Now(), selected: state.Tower[0].Driver.Number}
+	selected := state.Tower[0].Driver.Number
+	for _, row := range state.Tower {
+		if row.Active {
+			selected = row.Driver.Number
+			break
+		}
+	}
+	return &race{engine: e, clock: e.Play(), state: state, last: time.Now(), selected: selected}
 }
 
 type tick struct {
@@ -148,14 +155,22 @@ func (r *race) header() []string {
 	} else if r.clock.Paused {
 		mode = "Paused"
 	}
-	return []string{"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name, fmt.Sprintf("  %s   %dx   %s   %s", emphasis.Render(progress), r.clock.Speed(), mode, badge(r.state.Status)), weather(r.state.Weather)}
+	return []string{
+		"  " + bold.Render(s.Meeting.Circuit) + "   " + s.Meeting.Name + "   ·   " + s.Name,
+		fmt.Sprintf("  %s   %dx   %s   %s", emphasis.Render(progress), r.clock.Speed(), mode, badge(r.state.Status)),
+		weather(r.state.Weather),
+	}
 }
 
 func (m *model) raceLines() []string {
 	r := m.race
 	feedHeight := min(7, max(3, m.height-10-len(r.state.Tower)))
 	const split = 52
-	lines := append(r.header(), "", panel("Timing", !r.feed)+strings.Repeat(" ", split-8)+bold.Render("Track"))
+	title := bold.Render("Track")
+	if row := r.state.Tower[r.index()]; !row.Active {
+		title += "   " + row.Driver.Code + " location unavailable"
+	}
+	lines := append(r.header(), "", panel("Timing", !r.feed)+strings.Repeat(" ", split-8)+title)
 	height := m.height - len(lines) - 5 - feedHeight
 	start := max(0, min(r.index()-height/2, len(r.state.Tower)-height))
 	for i, track := range r.trackMap(m.width-split-2, height+1) {
@@ -170,7 +185,7 @@ func (m *model) raceLines() []string {
 	}
 	lines = append(lines, "", panel("Race control", r.feed))
 	lines = append(lines, r.messages(m.width-3, feedHeight)...)
-	return append(lines, "", "  ↑↓ Move   Tab Focus   Space Play/pause   ←→ Seek   [] Speed   Esc Back   q Quit")
+	return append(lines, "", "  ↑↓ Move  Tab Focus  Enter Driver  Space Play  ←→ Seek  [] Speed  ? Help  Esc  q Quit")
 }
 
 const towerHead = "     P  CAR       GAP      INT  TYRE       LAST"

@@ -96,9 +96,9 @@ func (m *model) pickerLines() []string {
 		}
 		lines = append(lines, label)
 	}
-	footer := "  ↑↓ Move   Enter Choose   Esc Back"
+	footer := "  ↑↓ Move   Enter Choose   ? Keys   q Quit"
 	if p.level != season {
-		footer += "   r Refresh"
+		footer += "   Esc Back   r Refresh"
 	}
-	return append(lines, "", "  "+emphasis.Render(p.notice), footer+"   q Quit")
+	return append(lines, "", "  "+emphasis.Render(p.notice), footer)
 }

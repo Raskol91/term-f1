@@ -77,5 +77,5 @@ func (m *model) detailLines() []string {
 	height := m.height - len(lines) - 2
 	start := min(r.detail.offset, max(0, len(rows)-height))
 	lines = append(lines, rows[start:min(len(rows), start+height)]...)
-	return append(lines, "", "  ↑↓ Scroll   Space Play/pause   ←→ Seek   [] Speed   Esc Race   q Quit")
+	return append(lines, "", "  ↑↓ Scroll   Space Play/pause   ←→ Seek   [] Speed   ? Keys   Esc Race   q Quit")
 }

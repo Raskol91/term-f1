@@ -24,6 +24,8 @@ type model struct {
 	loader        loader
 	picker        picker
 	race          *race
+	help          bool
+	helpOffset    int
 }
 
 // Run opens the alternate screen and restores the terminal on exit.
@@ -65,6 +67,20 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.loader.stop()
 			return m, tea.Quit
 		}
+		if key == "?" || value.Text == "?" || (m.help && key == "esc") {
+			m.help = !m.help
+			m.helpOffset = 0
+			return m, nil
+		}
+		if m.help {
+			if key == "up" {
+				m.helpOffset = max(0, m.helpOffset-1)
+			}
+			if key == "down" {
+				m.helpOffset = min(max(0, len(helpKeys)-max(1, m.height-5)), m.helpOffset+1)
+			}
+			return m, nil
+		}
 		if m.race == nil {
 			return m, m.pick(key)
 		}
@@ -85,13 +101,16 @@ func (m *model) View() tea.View {
 }
 
 func (m *model) lines() []string {
+	if m.race != nil && !m.help && (m.width < 88 || m.height < 24) {
+		return []string{"Resize to 88 × 24 for the replay   ·   Esc Back"}
+	}
 	if m.width < 42 || m.height < 10 {
 		return []string{"Resize to 42 × 10 to use term-f1"}
 	}
+	if m.help {
+		return m.helpLines()
+	}
 	if m.race != nil {
-		if m.width < 88 || m.height < 24 {
-			return []string{"Resize to 88 × 24 for the replay   ·   Esc Back"}
-		}
 		if m.race.detail != nil {
 			return m.detailLines()
 		}
