@@ -2,6 +2,8 @@
 
 Replay historical Formula 1 sessions in Windows Terminal. Choose a weekend from 2023 onward, follow a driver around a Braille circuit map, and check the timing tower, weather and race control as the session unfolds. Press **Enter** on a driver to see their laps, sectors, pit stops, tires and telemetry.
 
+![The 2025 Italian Grand Prix on lap 30 of 53, with Verstappen selected in the timing tower and on the Monza track map above the race control feed](docs/screenshots/monza.png)
+
 A keyboard-first companion to [Terminal Player](https://github.com/Raskol91/terminal-player), built with Go, Bubble Tea v2 and Lip Gloss v2. Historical replay only. No account or API key required.
 
 ## Run on Windows x64
@@ -55,7 +57,7 @@ go run ./cmd/term-f1
 
 Tests use local fixtures, including excerpts from OpenF1 session 9912. They make no network calls. Once dependencies are available, set `GOPROXY=off` to check offline.
 
-Run `./build.ps1` in PowerShell on Windows, or `pwsh -File ./build.ps1` on another platform. The script cross-compiles for Windows amd64 with CGO disabled. It writes the ZIP and a SHA-256 checksum into `dist/`. The ZIP contains the executable, this README, the MIT license and third-party notices.
+Run `./build.ps1` in PowerShell on Windows, or `pwsh -File ./build.ps1` on another platform. The script cross-compiles for Windows amd64 with CGO disabled. It writes the ZIP and a SHA-256 checksum into `dist/`. The ZIP contains the executable, this README and its screenshot, the MIT license and third-party notices.
 
 ## Data and attribution
 

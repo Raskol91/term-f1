@@ -48,7 +48,7 @@ try {
     }
     Set-Content -LiteralPath $noticesPath -Value $notices.ToString() -Encoding utf8
     $files = [ordered]@{ 'term-f1.exe' = $exe; 'THIRD_PARTY_NOTICES.txt' = $noticesPath }
-    foreach ($name in @('LICENSE', 'README.md')) {
+    foreach ($name in @('LICENSE', 'README.md', 'docs/screenshots/monza.png')) {
         $files[$name] = Join-Path $projectDir $name
     }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
