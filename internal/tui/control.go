@@ -21,13 +21,6 @@ func badge(status string) string {
 	return color("["+status+"]", c)
 }
 
-func panel(title string, focused bool) string {
-	if focused {
-		return emphasis.Render("  " + title)
-	}
-	return "  " + bold.Render(title)
-}
-
 func weather(w replay.Weather) string {
 	rain := "·"
 	if v, err := strconv.ParseFloat(w.Rain, 64); err == nil {

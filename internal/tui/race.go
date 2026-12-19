@@ -162,30 +162,55 @@ func (r *race) header() []string {
 	}
 }
 
+var border = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
+
+func panel(title string, width int, rows []string) []string {
+	inner := width - 2
+	title = ansi.Truncate(title, width-5, "…")
+	top := border.Render("╭─ ") + title + border.Render(" "+strings.Repeat("─", width-5-ansi.StringWidth(title))+"╮")
+	side := border.Render("│")
+	lines := make([]string, 0, len(rows)+2)
+	lines = append(lines, top)
+	for _, row := range rows {
+		row = ansi.Truncate(row, inner, "…")
+		lines = append(lines, side+row+strings.Repeat(" ", inner-ansi.StringWidth(row))+side)
+	}
+	return append(lines, border.Render("╰"+strings.Repeat("─", inner)+"╯"))
+}
+
 func (m *model) raceLines() []string {
 	r := m.race
-	feedHeight := min(7, max(3, m.height-10-len(r.state.Tower)))
-	const split = 52
+	const timingWidth = 50
+	width := m.width - 1
+	trackWidth := width - timingWidth - 1
+	lines := append(r.header(), "")
+	// Allow four border rows, the timing column headings and the footer.
+	available := m.height - len(lines) - 6
+	feedHeight := min(7, max(3, available-len(r.state.Tower)))
+	height := available - feedHeight
+	selected := r.index()
+	start := max(0, min(selected-height/2, len(r.state.Tower)-height))
+	rows := make([]string, height+1)
+	rows[0] = towerHead
+	for i, entry := range r.state.Tower[start:min(start+height, len(r.state.Tower))] {
+		rows[i+1] = r.towerRow(entry)
+	}
+
+	timingTitle, feedTitle := emphasis, bold
+	if r.feed {
+		timingTitle, feedTitle = bold, emphasis
+	}
 	title := bold.Render("Track")
-	if row := r.state.Tower[r.index()]; !row.Active {
-		title += "   " + row.Driver.Code + " location unavailable"
+	if row := r.state.Tower[selected]; !row.Active {
+		title += "  " + row.Driver.Code + " location unavailable"
 	}
-	lines := append(r.header(), "", panel("Timing", !r.feed)+strings.Repeat(" ", split-8)+title)
-	height := m.height - len(lines) - 5 - feedHeight
-	start := max(0, min(r.index()-height/2, len(r.state.Tower)-height))
-	for i, track := range r.trackMap(m.width-split-2, height+1) {
-		left := ""
-		if i == 0 {
-			left = towerHead
-		} else if j := start + i - 1; j < len(r.state.Tower) {
-			left = r.towerRow(r.state.Tower[j])
-		}
-		left = ansi.Truncate(left, split-2, "…")
-		lines = append(lines, left+strings.Repeat(" ", split-ansi.StringWidth(left))+track)
+	timing := panel(timingTitle.Render("Timing"), timingWidth, rows)
+	track := panel(title, trackWidth, r.trackMap(trackWidth-2, len(rows)))
+	for i := range timing {
+		lines = append(lines, timing[i]+" "+track[i])
 	}
-	lines = append(lines, "", panel("Race control", r.feed))
-	lines = append(lines, r.messages(m.width-3, feedHeight)...)
-	return append(lines, "", "  ↑↓ Move  Tab Focus  Enter Driver  Space Play  ←→ Seek  [] Speed  ? Help  Esc  q Quit")
+	lines = append(lines, panel(feedTitle.Render("Race control"), width, r.messages(width-3, feedHeight))...)
+	return append(lines, "  ↑↓ Move  Tab Focus  Enter Driver  Space Play  ←→ Seek  [] Speed  ? Help  Esc  q Quit")
 }
 
 const towerHead = "     P  CAR       GAP      INT  TYRE       LAST"

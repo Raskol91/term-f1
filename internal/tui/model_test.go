@@ -86,3 +86,28 @@ func TestCancelThenRetry(t *testing.T) {
 		t.Fatal("stale result interrupted the retry")
 	}
 }
+
+func TestRacePanelBorders(t *testing.T) {
+	m := newModel(t.Context(), t.TempDir())
+	m.race = newRace(&replay.Recording{
+		Drivers:  []replay.Driver{{Number: 4, Code: "NOR", Color: "FF8700"}},
+		Messages: []replay.Message{{Text: strings.Repeat("TRACK LIMITS ", 12)}},
+	})
+	for _, size := range [][2]int{{88, 24}, {120, 35}} {
+		m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
+		view := ansi.Strip(m.View().Content)
+		for _, title := range []string{"╭─ Timing ", "╭─ Track  NOR location unavailable", "╭─ Race control "} {
+			if !strings.Contains(view, title) {
+				t.Fatalf("missing %q at %v\n%s", title, size, view)
+			}
+		}
+		if strings.Count(view, "╯") != 3 || !strings.Contains(view, "╯ ╰") {
+			t.Fatalf("incomplete borders at %v\n%s", size, view)
+		}
+		for _, line := range strings.Split(view, "\n") {
+			if strings.HasPrefix(line, "│") && (!strings.HasSuffix(line, "│") || ansi.StringWidth(line) != size[0]-1) {
+				t.Fatalf("misaligned panel at %v: %q", size, line)
+			}
+		}
+	}
+}
